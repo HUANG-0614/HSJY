@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>幻兽纪元 · 宠物养成 RPG</title>
+<meta name="description" id="metaDescription" content="《幻兽纪元》官方网站：宠物养成、剧情冒险、无尽挑战、联机对决与自动更新。了解 v1.0.4 更新内容并下载游戏。">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="loader">
+  <img class="loader-logo" src="assets/icon.png" alt="幻兽纪元游戏图标">
+  <div class="loader-text">幻兽纪元</div>
+</div>
+<div id="progress"></div>
+<div id="cursorGlow"></div>
+<canvas id="stars"></canvas>
+<div class="grid-bg"></div>
+<div class="bg-orb orb-1"></div>
+<div class="bg-orb orb-2"></div>
+<div class="bg-orb orb-3"></div>
+
+<nav id="nav">
+  <div class="nav-inner">
+    <a class="logo" href="#top" aria-label="幻兽纪元首页">
+      <img class="logo-trademark" src="assets/chaoshen-trademark.jpg" alt="实力之超神商标" title="实力之超神">
+      <img class="logo-img" src="assets/icon.png" alt="幻兽纪元游戏图标">
+      <span>幻兽纪元</span>
+    </a>
+    <button class="menu-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="nav-links" id="navLinks">
+      <a href="#features">游戏特色</a>
+      <a href="#pets">幻兽图鉴</a>
+      <a href="#journey">冒险路线</a>
+      <a href="#gameplay">玩法模式</a>
+      <a href="#changelog">更新日志</a>
+      <a class="nav-source" href="#source">完整源码 <b>¥7.8</b></a>
+      <a class="nav-dl" href="#download">下载游戏</a>
+    </div>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="container hero">
+    <div class="hero-copy reveal">
+      <div class="live-notice" id="liveNotice" hidden></div>
+      <div class="badge"><span class="dot"></span> <span id="liveBadge">v1.0.4 · 完全免费 · 持续更新</span></div>
+      <h1>幻兽纪元<br>让你的冒险从这里开始<span class="type-cursor"></span></h1>
+      <p class="hero-sub">一款宠物养成 RPG：收集幻兽、探索剧情、挑战无尽、联机对决。多存档、自动更新与盾牌系统，让每一次战斗都更从容。</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary hero-cta-btn" id="heroDownloadBtn" href="#download">⬇ 下载 v1.0.4</a>
+        <a class="btn btn-ghost" href="#changelog">查看更新内容</a>
+      </div>
+      <div class="hero-meta">
+        <span>版本 <b id="liveHeroMeta">v1.0.4</b></span>
+        <span>平台 <b>Windows</b></span>
+        <span>模式 <b>剧情 / 无尽 / 联机</b></span>
+      </div>
+    </div>
+
+    <div class="egg-stage reveal" aria-hidden="true">
+      <div class="egg-glow"></div>
+      <div class="egg-orbit orbit-a"></div>
+      <div class="egg-orbit orbit-b"></div>
+      <div class="egg-wrap">
+        <div class="egg-shell">
+          <span class="egg-symbol">✦</span>
+          <span class="egg-shine"></span>
+        </div>
+      </div>
+      <div class="egg-caption">幻兽蛋 · 等待孵化</div>
+    </div>
+  </div>
+</header>
+
+<section class="stats-section">
+  <div class="container stats">
+    <div class="stat reveal"><div class="num" id="liveStatVersion">v1.0.4</div><div class="lbl">当前版本</div></div>
+    <div class="stat reveal"><div class="num" data-count="2">2</div><div class="lbl">核心游戏模式</div></div>
+    <div class="stat reveal"><div class="num" data-count="22">22</div><div class="lbl">主线任务</div></div>
+    <div class="stat reveal"><div class="num" data-count="300" data-suffix="+">300+</div><div class="lbl">可收集幻兽</div></div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">FEATURES</span>
+      <h2 class="sec-title">为冒险者而生</h2>
+      <p class="sec-desc">从第一只初始伙伴到传说阵容，收集、培养、进化，一个程序覆盖幻想冒险的全部环节。</p>
+    </div>
+    <div class="features">
+      <article class="card c1 reveal"><div class="card-icon">🐾</div><h3>幻兽收集养成</h3><p>多属性、多阶段成长，搭配技能与装备打造属于你的最强阵容。</p></article>
+      <article class="card c2 reveal"><div class="card-icon">⚔️</div><h3>双模式战斗</h3><p>剧情模式推进主线，无尽模式挑战极限，BOSS 战与伤害保底让战斗更公平。</p></article>
+      <article class="card c3 reveal"><div class="card-icon">🌐</div><h3>联机对决</h3><p>与好友实时对战，盾牌系统可在关键时刻降低伤害，策略与操作同样重要。</p></article>
+      <article class="card c4 reveal"><div class="card-icon">💾</div><h3>多存档系统</h3><p>创建多个独立存档，自动备份与损坏检测，安心体验不同养成路线。</p></article>
+      <article class="card c5 reveal"><div class="card-icon">🎁</div><h3>日常与娱乐</h3><p>签到、全队恢复、战斗统计、宝石商人、娱乐场小游戏，冒险之外也有乐趣。</p></article>
+      <article class="card c6 reveal"><div class="card-icon">🚀</div><h3>智能自动更新</h3><p>启动时检查新版，展示更新内容，下载失败可重试或跳过，安全校验防止降级。</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="pets">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">PET DEX</span>
+      <h2 class="sec-title">166 只幻兽，真实图鉴</h2>
+      <p class="sec-desc">数据直接取自游戏内宠物数据库：属性、种族值与特性均与程序一致。搜索名字、按属性筛选，点击卡片查看完整面板。</p>
+    </div>
+    <div class="dex-panel reveal">
+      <div class="dex-toolbar">
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input id="petSearch" type="search" placeholder="搜索幻兽名 / 特性，按 / 快速聚焦" autocomplete="off" aria-label="搜索幻兽">
+        </label>
+        <div class="dex-sort">
+          <label for="petSort">排序</label>
+          <select id="petSort" aria-label="图鉴排序方式">
+            <option value="default">图鉴顺序</option>
+            <option value="total">综合种族值</option>
+            <option value="speed">速度</option>
+            <option value="hp">HP</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-chips" id="petFilters" aria-label="属性筛选"></div>
+      <div class="dex-meta"><span id="petCount">共 166 只幻兽</span><span class="dex-hint">点击卡片展开详细面板</span></div>
+      <div class="pet-grid" id="petGrid"></div>
+      <div class="empty-state" id="petEmpty" hidden>没有找到匹配的幻兽，换个关键词试试。</div>
+      <button class="load-more" id="petMore" type="button" hidden>加载更多幻兽</button>
+    </div>
+  </div>
+</section>
+
+<section id="gameplay">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">GAMEPLAY</span>
+      <h2 class="sec-title">三种方式，开始你的纪元</h2>
+      <p class="sec-desc">不管是想看故事、刷极限，还是和朋友一较高下，这里都有适合你的舞台。</p>
+    </div>
+    <div class="features">
+      <article class="card c1 reveal"><div class="card-icon">📖</div><h3>剧情模式</h3><p>跟随 22 个主线任务逐步推进，解锁剧情、地点与强敌，适合第一次进入幻兽世界。</p></article>
+      <article class="card c2 reveal"><div class="card-icon">♾️</div><h3>无尽模式</h3><p>连续挑战不断升级的敌人，用阵容、道具和盾牌撑住更长连胜，冲击自己的纪录。</p></article>
+      <article class="card c3 reveal"><div class="card-icon">🆚</div><h3>联机对决</h3><p>与其他训练师实时交锋，属性克制、技能冷却与盾牌时机决定胜负。</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="journey">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">ADVENTURE ROUTE</span>
+      <h2 class="sec-title">22 段主线，一路打到神之领域</h2>
+      <p class="sec-desc">按游戏内任务日志顺序整理，含真实地点、目标、解锁等级与奖励。你的冒险，会停在哪一章？</p>
+    </div>
+    <div class="journey-wrap reveal" id="journeyWrap"></div>
+  </div>
+</section>
+
+<section id="toolbox">
+  <div class="container split">
+    <div class="list-block reveal">
+      <span class="sec-tag">TOOLBOX</span>
+      <h2>一个游戏，包揽全部</h2>
+      <p class="sub">除了主线冒险，还有一群随取随用的日常功能，全是训练师的刚需。</p>
+      <ul class="tlist">
+        <li><span class="t-ico">💾</span><div><div class="t-t">多存档管理</div><div class="t-d">创建独立存档，自动备份，损坏检测</div></div></li>
+        <li><span class="t-ico">📅</span><div><div class="t-t">每日签到</div><div class="t-d">连续签到获得金币与宝石，并恢复全队</div></div></li>
+        <li><span class="t-ico">💚</span><div><div class="t-t">全队恢复</div><div class="t-d">花费金币复活并回满全队宠物</div></div></li>
+        <li><span class="t-ico">📊</span><div><div class="t-t">战斗统计</div><div class="t-d">总场次、胜率、BOSS 击败与全队金币</div></div></li>
+        <li><span class="t-ico">💎</span><div><div class="t-t">宝石商人</div><div class="t-d">兑换宝石为金币，或反向购买宝石</div></div></li>
+        <li><span class="t-ico">🎲</span><div><div class="t-t">娱乐场</div><div class="t-d">抓娃娃机、骰子、记忆翻牌与速度挑战</div></div></li>
+      </ul>
+    </div>
+    <div class="panel reveal">
+      <h3>⚙ 关于自动更新系统</h3>
+      <ul>
+        <li><span class="chk">✔</span><span>启动时检查分享页，按文件名识别新版本。</span></li>
+        <li><span class="chk">✔</span><span>发现新版先展示更新内容，再询问是否下载。</span></li>
+        <li><span class="chk">✔</span><span>校验 MZ/PE 文件头、机器码与内嵌版本标记。</span></li>
+        <li><span class="chk">✔</span><span>下载失败可重试最多 3 次，也可跳过继续游戏。</span></li>
+        <li><span class="chk">✔</span><span>更新日志写入 <code>update_log.txt</code>，方便排查。</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="changelog">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">CHANGELOG</span>
+      <h2 class="sec-title">最新更新</h2>
+      <p class="sec-desc">每一次更新，都为了让冒险更顺畅。</p>
+    </div>
+    <div class="panel reveal">
+      <h3 id="liveChangelogTitle">v1.0.4 · 自动更新与体验优化</h3>
+      <ul id="liveChangelogList">
+        <li><span class="chk">✔</span><span>发现新版本时先展示更新内容，再询问是否下载。</span></li>
+        <li><span class="chk">✔</span><span>下载或校验失败时可重试最多 3 次，也可直接跳过继续游戏。</span></li>
+        <li><span class="chk">✔</span><span>校验 PE 文件头与内部版本标记，防止旧文件伪装升级。</span></li>
+        <li><span class="chk">✔</span><span>支持选择更新文件保存位置，并保留下载文件。</span></li>
+        <li><span class="chk">✔</span><span>新增更新日志，全模式伤害保底与战斗平衡调整。</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="container">
+    <div class="dl-wrap reveal">
+      <span class="dl-ver" id="liveDlVer">🟢 当前最新版本：v1.0.4</span>
+      <h2>现在就开始你的冒险</h2>
+      <p>Windows 平台 · 免安装绿色版 · 双击即用<br>完全免费，无广告，无内购。</p>
+      <div class="dl-buttons">
+        <a class="btn btn-primary" id="downloadBtn" href="https://vitalitycat.com/s/smxkiysflf76727u2oazaxe" target="_blank" rel="noopener noreferrer">⬇ 前往分享页下载</a>
+        <button class="btn btn-ghost" id="copyLink" type="button" data-link="https://vitalitycat.com/s/smxkiysflf76727u2oazaxe">复制下载链接</button>
+      </div>
+      <div class="dl-note" id="copyHint">若下载按钮无反应，请点击分享页手动下载文件名带 <code id="liveNoteVersion">v1.0.4</code> 的程序。</div>
+    </div>
+    <div class="dl-steps reveal">
+      <div class="step"><div class="n">1</div><div class="t">下载程序</div><div class="d">点击上方按钮，打开分享页</div></div>
+      <div class="step"><div class="n">2</div><div class="t">双击运行</div><div class="d">下载后运行幻兽纪元 exe</div></div>
+      <div class="step"><div class="n">3</div><div class="t">开始冒险</div><div class="d">选择存档 → 培养幻兽 → 挑战世界</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="about">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">ABOUT</span>
+      <h2 class="sec-title">关于创作者</h2>
+      <p class="sec-desc">独立开发，持续打磨，只为带来更好玩的幻兽冒险。</p>
+    </div>
+    <div class="author-card reveal">
+      <div class="author-visual">
+        <img class="author-img" src="assets/chaoshen-trademark.jpg" alt="实力之超神商标">
+        <img class="author-game-icon" src="assets/icon.png" alt="幻兽纪元游戏图标">
+      </div>
+      <div class="author-info">
+        <h2>实力之超神</h2>
+        <div class="subtitle">《幻兽纪元》独立开发者</div>
+        <ul class="author-meta">
+          <li><b>技术栈</b> C++ 编写，Windows 控制台程序</li>
+          <li><b>编译器</b> 小熊猫 C++ · MinGW-w64</li>
+          <li><b>联系方式</b> <span class="contact">微信 prince81188</span><button class="mini-copy" type="button" data-copy="prince81188" aria-label="复制微信号">复制</button></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">FAQ</span>
+      <h2 class="sec-title">常见问题</h2>
+    </div>
+    <div class="faq reveal">
+      <div class="faq-item open"><div class="faq-q">运行需要安装什么环境吗？</div><div class="faq-a"><p>不需要。程序为 Windows 绿色版，双击即可运行，无需安装额外的运行库。</p></div></div>
+      <div class="faq-item"><div class="faq-q">中文显示为乱码怎么办？</div><div class="faq-a"><p>请使用 Windows 默认控制台运行，并保持系统区域设置为中文。<span id="liveFaqVersion">v1.0.4</span> 已按 GBK 控制台输出中文。</p></div></div>
+      <div class="faq-item"><div class="faq-q">存档会丢失吗？</div><div class="faq-a"><p>游戏使用多存档与备份机制，并带有完整性校验；请勿手动修改存档文件，以免触发校验失败。</p></div></div>
+      <div class="faq-item"><div class="faq-q">更新失败会损坏存档吗？</div><div class="faq-a"><p>不会。更新只替换程序文件，不负责存档读写；失败时可重试或跳过继续游戏。</p></div></div>
+      <div class="faq-item"><div class="faq-q">下载的文件可以删除吗？</div><div class="faq-a"><p>更新完成后下载文件会保留。确认游戏能正常启动后，可以自行清理旧版本文件。</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="source">
+  <div class="container">
+    <div class="buy reveal">
+      <div class="buy-glow"></div>
+      <span class="buy-plan">完整源码 · SOURCE CODE</span>
+      <div class="buy-code"><span class="cur">¥</span>7.8</div>
+      <div class="buy-sub">一次性买断 · 全部源码 + 中文注释 + 构建说明</div>
+      <ul class="buy-list">
+        <li><span class="tick">✓</span><span>全部 C++ 源码：主程序、战斗、存档、自动更新、联机模块</span></li>
+        <li><span class="tick">✓</span><span>关键逻辑中文注释，附变量与结构说明</span></li>
+        <li><span class="tick">✓</span><span>编译教程与常见问题说明</span></li>
+        <li><span class="tick">✓</span><span>后续 v1.x 小版本源码更新</span></li>
+      </ul>
+      <div class="buy-cta">
+        <div class="buy-contact"><b>微信：prince81188</b><button class="mini-copy" type="button" data-copy="prince81188" aria-label="复制微信号">复制微信号</button></div>
+        <div class="buy-steps"><span class="step">① 联系付款</span><i>→</i><span class="step">② 核对订单</span><i>→</i><span class="step">③ 发送源码包</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="friends">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="sec-tag">FRIEND LINKS</span>
+      <h2 class="sec-title">友情链接</h2>
+      <p class="sec-desc">值得一起看看的伙伴项目：网盘、魔方训练与文件加密工具。</p>
+    </div>
+    <div class="friend-grid">
+      <a class="friend-card f1 reveal" href="https://vitalitycat.com" target="_blank" rel="noopener noreferrer">
+        <span class="friend-icon">☁️</span>
+        <h3>极速网盘霓猫云</h3>
+        <p>vitalitycat.com</p>
+        <span class="friend-go">访问网站 →</span>
+      </a>
+      <a class="friend-card f2 reveal" href="https://huang-0614.github.io/CUBE/" target="_blank" rel="noopener noreferrer">
+        <span class="friend-icon">🧊</span>
+        <h3>魔方训练程序</h3>
+        <p>让你的手速与算法一起起飞</p>
+        <span class="friend-go">访问网站 →</span>
+      </a>
+      <a class="friend-card f3 reveal" href="https://huang-0614.github.io/FCE123/" target="_blank" rel="noopener noreferrer">
+        <span class="friend-icon">🔐</span>
+        <h3>文件夹压缩加密</h3>
+        <p>https://huang-0614.github.io/FCE123/</p>
+        <span class="friend-go">访问网站 →</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="brand">✦ 幻兽纪元</div>
+    <div>宠物养成 RPG · 完整联机版 · <span id="liveFooterVersion">v1.0.4</span></div>
+    <div class="links"><a href="#features">游戏特色</a><a href="#pets">幻兽图鉴</a><a href="#journey">冒险路线</a><a href="#source">完整源码</a><a href="#download">下载游戏</a><a href="#friends">友情链接</a><a href="#top">回到顶部 ↑</a></div>
+  </div>
+</footer>
+
+<button id="toTop" type="button" aria-label="回到顶部">↑</button>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="petModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="petModalName">
+    <button class="modal-close" type="button" data-close-modal aria-label="关闭详情">×</button>
+    <div id="petModalBody"></div>
+  </div>
+</div>
+
+<script src="js/pet-data.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
