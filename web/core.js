@@ -14,7 +14,8 @@ const Store = {
 const G = {
   view: 'title', player: null, missions: null, missionIndex: 0, completedCount: 0,
   mode: 'story', ach: null, explored: [], currentSave: '', battle: null, contest: null,
-  duel: null, logs: [], viewMissions: {}, battleMsg: [], newGame: {}
+  duel: null, logs: [], viewMissions: {}, battleMsg: [], newGame: {},
+  dex: { seen: {}, caught: {} }, badges: {}, storyShown: {}, dexFilter: 'ALL', dexSearch: ''
 };
 
 let GLOBAL = Store.get('hsy_global', { checkin: { date: '', streak: 0 }, ads: { date: '', count: 0 }, games: { date: '', count: 0 } });
@@ -52,18 +53,27 @@ function initSkills(p) {
   addSkill(p, list[1]);
 }
 
+function findRace(name) {
+  const i = PET_DATA.findIndex(x => x[0] === name);
+  return i < 0 ? null : { index: i, race: PET_DATA[i] };
+}
+
 function makePet(name, type, starter, id, race) {
   const ti = typeInfo(type);
+  if (!race) {
+    const found = findRace(name);
+    if (found) { race = found.race; if (id === undefined || id < 0) id = found.index; }
+  }
   const p = {
     name, type, level: 1, exp: 0, expNext: 50,
     maxHp: 50, hp: 50, maxMp: ti.mp, mp: ti.mp, baseAttack: 50, defense: 50, gold: 0,
     baseHp: 50, baseAtk: 50, baseDef: 50, spAtk: 50, spDef: 50, speed: 50, ability: '',
     skills: [], equipment: [], inventory: [], energyBalls: [], activeBall: null, ballLeft: 0,
     pokeBalls: [], shields: [0, 0, 0, 0, 0, 0], catchCount: 0,
-    isStarter: !!starter, petId: id === undefined ? -1 : id, captured: [],
+    isStarter: !!starter, petId: id === undefined ? -1 : id, raceIdx: race ? PET_DATA.indexOf(race) : -1, captured: [],
     gems: { normal: 0, medium: 0, high: 0, rare: 0 }, stamina: 100,
     stage: 'BABY', evoName: '', bestSlot: H.rnd(7), usedUltimate: false,
-    hasEvolved: false, rockForm: '', manaRegen: 5, totalGold: 0
+    hasEvolved: false, rockForm: '', manaRegen: 5, totalGold: 0, formed: false
   };
   if (race) {
     p.baseHp = race[3]; p.baseAtk = race[4]; p.baseDef = race[5];
@@ -84,6 +94,9 @@ function ensurePet(p) {
   if (!p.shields || p.shields.length !== 6) p.shields = [0, 0, 0, 0, 0, 0];
   if (!p.gems) p.gems = { normal: 0, medium: 0, high: 0, rare: 0 };
   if (p.totalGold === undefined) p.totalGold = 0;
+  if (p.raceIdx === undefined) { const f = findRace(p.name); p.raceIdx = f ? f.index : -1; }
+  if (p.petId === undefined) p.petId = p.raceIdx;
+  if (!p.captured) p.captured = [];
   return p;
 }
 
@@ -145,17 +158,68 @@ const EVO_BONUS = {
   ULTIMATE: { hp: 200, mp: 80, atk: 40, def: 20 }
 };
 
+function evolutionChain(p) {
+  const id = p.evoChain !== undefined ? p.evoChain : (p.raceIdx >= 0 ? p.raceIdx : p.petId);
+  let chain = DATA.EVOLUTIONS.find(c => c[0] === id);
+  if (!chain) chain = DATA.EVOLUTIONS.find(c => c.includes(id));
+  return chain || null;
+}
+
+function evolveToSpecies(p, idx) {
+  const nr = PET_DATA[idx];
+  if (!nr) return false;
+  const oldIdx = p.raceIdx >= 0 ? p.raceIdx : -1;
+  const or = oldIdx >= 0 ? PET_DATA[oldIdx] : null;
+  const oldType = p.type;
+  const d = (a, b) => (or ? a - b : 0);
+  p.name = nr[0];
+  p.raceIdx = idx; p.petId = idx;
+  p.baseHp += d(nr[3], or ? or[3] : 0);
+  p.baseAtk += d(nr[4], or ? or[4] : 0);
+  p.baseDef += d(nr[5], or ? or[5] : 0);
+  p.spAtk += d(nr[6], or ? or[6] : 0);
+  p.spDef += d(nr[7], or ? or[7] : 0);
+  p.speed += d(nr[8], or ? or[8] : 0);
+  p.maxHp += d(nr[3], or ? or[3] : 0);
+  p.baseAttack += d(nr[4], or ? or[4] : 0);
+  p.defense += d(nr[5], or ? or[5] : 0);
+  p.ability = nr[9] || p.ability;
+  if (DATA.TYPES[nr[1]] && nr[1] !== oldType) {
+    p.type = nr[1];
+    p.maxMp += typeInfo(nr[1]).mp - typeInfo(oldType).mp;
+    if (p.maxMp < 10) p.maxMp = 10;
+    if (p.mp > p.maxMp) p.mp = p.maxMp;
+  }
+  dexSee(p.name); dexCatch(p.name);
+  return true;
+}
+
 function checkEvo(p) {
   const stage = p.level >= 61 ? 'ULTIMATE' : p.level >= 31 ? 'ADVANCED' : p.level >= 16 ? 'MIDDLE' : 'BABY';
   if (stage === p.stage) return;
   p.stage = stage;
-  p.evoName = STAGE_PREFIX[stage] + p.name;
   const b = EVO_BONUS[stage];
-  if (!b) return;
-  p.maxHp += b.hp; p.maxMp += b.mp; p.baseAttack += b.atk; p.defense += b.def;
+  if (b) {
+    p.maxHp += b.hp; p.maxMp += b.mp; p.baseAttack += b.atk; p.defense += b.def;
+  }
+  const order = { BABY: 0, MIDDLE: 1, ADVANCED: 2, ULTIMATE: 3 };
+  const chain = evolutionChain(p);
+  let evolved = false;
+  if (chain && chain[0] === 132) {
+    if (order[stage] >= 1 && !p.formed) {
+      const form = DATA.EEVEE_FORMS[p.type] || 133;
+      evolved = evolveToSpecies(p, form);
+      p.formed = true;
+    }
+  } else if (chain && order[stage] >= 1) {
+    const target = chain[Math.min(order[stage], chain.length - 1)];
+    if (target !== undefined && target !== p.raceIdx) evolved = evolveToSpecies(p, target);
+  }
+  p.evoName = STAGE_PREFIX[stage] + p.name;
   fullHeal(p);
   learnNextSkill(p); learnNextSkill(p);
-  log('✨ ' + p.name + ' 进化到「' + p.evoName + '」阶段！');
+  log('✨ ' + p.name + ' 进化到「' + p.evoName + '」' + (evolved ? '（新品种！）' : '阶段') + '！');
+  Sfx.play('levelup');
   if (stage === 'ULTIMATE') achAdd('evolution_master', 1);
 }
 
@@ -207,6 +271,43 @@ function achAdd(id, n) {
     a.unlocked = true;
     log('🏆 成就解锁：' + info[1] + ' — ' + info[2]);
   }
+}
+
+// ================= 图鉴 =================
+function dexSee(name) {
+  if (!name) return;
+  if (!G.dex) G.dex = { seen: {}, caught: {} };
+  if (!G.dex.seen[name]) {
+    G.dex.seen[name] = Date.now();
+    if (DATA.ACHIEVEMENTS.some(a => a[0] === 'pokedex_seen')) {
+      achSet('pokedex_seen', Object.keys(G.dex.seen).length);
+    }
+  }
+}
+function dexCatch(name) {
+  if (!name) return;
+  dexSee(name);
+  if (!G.dex.caught[name]) {
+    G.dex.caught[name] = Date.now();
+    achSet('pokedex_caught', Object.keys(G.dex.caught).length);
+  }
+}
+function dexStatus(name) {
+  if (!G.dex) return 0;
+  if (G.dex.caught[name]) return 2;
+  if (G.dex.seen[name]) return 1;
+  return 0;
+}
+
+// ================= 徽章收藏 =================
+function addBadge(name, desc) {
+  if (!name) return false;
+  if (!G.badges) G.badges = {};
+  if (G.badges[name]) return false;
+  G.badges[name] = { name, desc: desc || '', at: Date.now() };
+  achSet('badge_collector', Object.keys(G.badges).length);
+  log('🏅 获得徽章：「' + name + '」');
+  return true;
 }
 
 // ================= 时间 =================
@@ -289,6 +390,7 @@ function missionProgress(amount) {
     addGold(p, d[7]);
     if (d[8]) {
       log('🎁 获得奖励物品：' + d[8]);
+      addBadge(d[8], '主线任务「' + d[1] + '」奖励');
       if (p.inventory.length < INV_CAP[p.stage]) {
         p.inventory.push(equipObj(d[8], '主线任务「' + d[1] + '」奖励', 'ACCESSORY', 8, 8, 30, 15, 0, '', true));
         refreshEquipAch();
@@ -362,6 +464,7 @@ function startBattle(monster, isBoss, ctx) {
   p.usedUltimate = false;
   G.battle = { monster, isBoss: !!isBoss, ctx, pendingShield: -1, over: false };
   G.view = 'battle';
+  dexSee(monster.name);
   log('⚔️ 遭遇 ' + monster.name + '（' + monster.type + '）Lv.' + monster.level + ' HP ' + monster.hp + ' 攻击 ' + monster.attack + (isBoss ? ' 【BOSS】' : ''));
   if (isBestTime(p)) log('⏰ 现在是' + slotName(p.bestSlot) + '，处于最佳攻击时间！伤害+25%');
   render();
@@ -569,6 +672,7 @@ function bUseBall(ballIdx) {
     cp.baseHp = m.maxHp; cp.baseAtk = m.attack; cp.baseDef = Math.max(1, Math.floor(m.attack * 0.8));
     cp.defense = cp.baseDef;
     p.catchCount++;
+    dexCatch(cp.name);
     achAdd('collector', 1);
     achAdd('master_collector', 1);
     if (addPetToTeam(cp)) log('✨ 成功捕获 ' + cp.name + '！已加入队伍（' + G.player.pets.length + '/300）');
@@ -629,9 +733,18 @@ function storyContinue() {
   }
   if (!cm) { render(); return; }
   const st = cm.state, d = cm.data;
-  const p = curPet();
   if (st.status !== 2) { render(); return; }
   G.view = 'main';
+  const proceed = () => storyContinueAct(cm);
+  if (d[13] && !G.storyShown[d[0]]) {
+    G.storyShown[d[0]] = 1;
+    showStoryModal('主线 ' + d[0] + ' · ' + d[1], d[13], proceed);
+  } else proceed();
+}
+
+function storyContinueAct(cm) {
+  const st = cm.state, d = cm.data;
+  const p = curPet();
   if (d[2] === 'TUTORIAL') {
     log('👨‍🏫 导师：技能是战斗中最重要的攻击手段，先看看你的技能吧！');
     log('📘 ' + p.name + ' 的技能：' + p.skills.map(s => '「' + s.name + '」').join(' '));
@@ -704,6 +817,10 @@ function createNewGame(saveName, mode, trainerName, type) {
   const starter = makePet(starterName, type, true, 0);
   starter.gold = 200; starter.totalGold = 200;
   addPetToTeam(starter);
+  G.dex = { seen: {}, caught: {} };
+  G.badges = {};
+  G.storyShown = {};
+  dexSee(starter.name); dexCatch(starter.name);
   log('🎮 欢迎 ' + G.player.name + '！初始伙伴：' + starter.name + '（' + starter.type + '）');
   log('💰 初始金币 200');
   acceptNextMission(true);
@@ -715,8 +832,9 @@ function createNewGame(saveName, mode, trainerName, type) {
 function saveGame() {
   if (!G.currentSave) return false;
   const data = {
-    v: 1, savedAt: Date.now(), player: G.player, missions: G.missions, missionIndex: G.missionIndex,
-    completedCount: G.completedCount, mode: G.mode, ach: G.ach, explored: G.explored
+    v: 2, savedAt: Date.now(), player: G.player, missions: G.missions, missionIndex: G.missionIndex,
+    completedCount: G.completedCount, mode: G.mode, ach: G.ach, explored: G.explored,
+    dex: G.dex, badges: G.badges, storyShown: G.storyShown
   };
   const ok = Store.set('hsy_save_' + G.currentSave, data);
   if (ok) log('💾 已保存到存档：' + G.currentSave);
@@ -736,6 +854,12 @@ function loadSave(name) {
   if (Object.keys(G.ach).length === 0) initAch();
   DATA.ACHIEVEMENTS.forEach(a => { if (!G.ach[a[0]]) G.ach[a[0]] = { progress: 0, unlocked: false }; });
   G.explored = d.explored || [];
+  G.dex = d.dex || { seen: {}, caught: {} };
+  G.badges = d.badges || {};
+  G.storyShown = d.storyShown || {};
+  if (!G.dex.seen) G.dex.seen = {};
+  if (!G.dex.caught) G.dex.caught = {};
+  (G.player.pets || []).forEach(p => { if (p.name) { dexSee(p.name); dexCatch(p.name); } });
   G.currentSave = name;
   G.logs = [];
   G.battle = null; G.contest = null; G.duel = null; G.battleMsg = [];

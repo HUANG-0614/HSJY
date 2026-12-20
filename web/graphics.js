@@ -158,3 +158,29 @@ function fxCapture(sel) {
   fxAnim(sel, 'fx-capturing', 1100);
   fxFlash('radial-gradient(circle, rgba(251,191,36,.5), transparent 70%)');
 }
+
+function showStoryModal(title, text, onClose) {
+  if (!fxReady()) { if (onClose) onClose(); return; }
+  const mask = document.createElement('div');
+  mask.className = 'ad-mask';
+  const box = document.createElement('div');
+  box.className = 'story-box';
+  const h = document.createElement('div');
+  h.className = 'story-title';
+  h.textContent = title || '剧情';
+  const body = document.createElement('div');
+  body.className = 'story-text';
+  String(text || '').split('\n').forEach(line => {
+    const p = document.createElement('p');
+    p.textContent = line;
+    body.appendChild(p);
+  });
+  const btn = document.createElement('button');
+  btn.className = 'btn btn-primary';
+  btn.textContent = '继续冒险 →';
+  btn.onclick = () => { if (mask.parentNode) mask.parentNode.removeChild(mask); if (onClose) onClose(); };
+  box.appendChild(h); box.appendChild(body); box.appendChild(btn);
+  mask.appendChild(box);
+  document.body.appendChild(mask);
+  Sfx.play('page');
+}

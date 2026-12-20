@@ -37,6 +37,9 @@ function render() {
       case 'stats': html = viewStats(); break;
       case 'duelSetup': html = viewDuelSetup(); break;
       case 'duel': html = viewDuel(); break;
+      case 'pokedex': html = viewPokedex(); break;
+      case 'dexdetail': html = viewDexDetail(); break;
+      case 'badges': html = viewBadges(); break;
       default: html = viewTitle();
     }
   } catch (e) {
@@ -72,6 +75,10 @@ function viewTitle() {
     '<div class="row" style="margin-top:12px"><button class="btn btn-primary" onclick="goNewGame()">🎮 新建冒险</button>' +
     '<button class="btn" onclick="G.view=\'help\';render()">📘 游戏说明</button>' +
     '<button class="btn" onclick="G.view=\'credits\';render()">🎬 制作人员</button></div></div>' +
+    '<div class="panel save-list" style="margin-top:12px"><h3>📦 存档导入 / 导出</h3>' +
+    '<div class="row"><button class="btn btn-primary" onclick="doExportSaves()">💾 导出全部存档（JSON 文件）</button>' +
+    '<label class="btn" style="cursor:pointer">📥 导入存档文件<input type="file" accept="application/json,.json" style="display:none" onchange="onImportSaves(this)"></label></div>' +
+    '<p class="muted" style="margin:8px 0 0">导出的文件包含全部存档、备份和全局数据，可在另一台设备导入继续游戏。</p></div>' +
     '<p class="muted" style="margin-top:16px">存档保存在浏览器本地 localStorage · 支持多存档与备份</p></div>';
 }
 function goTitle() { G.view = 'title'; render(); }
@@ -180,6 +187,8 @@ function viewMain() {
     '<button class="btn" onclick="menuShop()">🛒 商店</button>' +
     '<button class="btn" onclick="menuStatus()">📊 查看状态</button>' +
     '<button class="btn" onclick="menuAch()">🏆 成就</button>' +
+    '<button class="btn" onclick="menuDex()">📖 幻兽图鉴</button>' +
+    '<button class="btn" onclick="menuBadges()">🏅 徽章收藏</button>' +
     '<button class="btn" onclick="menuSave()">💾 保存</button>' +
     '<button class="btn" onclick="menuContest()">🏟️ 精灵大赛</button>' +
     '<button class="btn" onclick="menuAd()">📺 看广告 (' + adsLeft() + '/10)</button>' +
@@ -323,6 +332,79 @@ function viewAch() {
     return '<div class="ach ' + (st.unlocked ? 'unlocked' : '') + '"><div class="t">' + (st.unlocked ? '🏆 ' : '') + esc(a[1]) + '</div><div class="d">' + esc(a[2]) + '</div><div class="d">进度 ' + st.progress + ' / ' + a[3] + '</div></div>';
   }).join('');
   return '<div class="panel" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b class="acc">🏆 成就（' + unlocked + '/' + DATA.ACHIEVEMENTS.length + '）</b><button class="btn btn-sm" onclick="backMain()">← 返回</button></div></div><div class="panel"><div class="ach-grid">' + grid + '</div></div>';
+}
+
+// ================= 图鉴 / 徽章 =================
+function menuDex() { G.view = 'pokedex'; render(); }
+function menuBadges() { G.view = 'badges'; render(); }
+function dexSetFilter(t) { G.dexFilter = t; render(); }
+function dexSearch() {
+  const el = document.getElementById('dex-search');
+  G.dexSearch = el ? el.value.trim() : '';
+  render();
+}
+function dexDetail(i) { G.dexSel = i; G.view = 'dexdetail'; render(); Sfx.play('page'); }
+function dexBack() { G.view = 'pokedex'; render(); }
+
+function viewPokedex() {
+  const seen = G.dex ? Object.keys(G.dex.seen).length : 0;
+  const caught = G.dex ? Object.keys(G.dex.caught).length : 0;
+  const types = ['ALL'].concat(Object.keys(DATA.TYPES));
+  const tabs = types.map(t => '<button class="btn btn-sm ' + (G.dexFilter === t ? 'btn-primary' : '') + '" onclick="dexSetFilter(\'' + t + '\')">' + (t === 'ALL' ? '全部' : t) + '</button>').join('');
+  const q = (G.dexSearch || '').toLowerCase();
+  let count = 0;
+  const cards = PET_DATA.map((r, i) => {
+    const st = dexStatus(r[0]);
+    if (G.dexFilter !== 'ALL' && r[1] !== G.dexFilter) return '';
+    if (q && !r[0].toLowerCase().includes(q) && !r[1].toLowerCase().includes(q)) return '';
+    count++;
+    const cls = st === 2 ? 'caught' : st === 1 ? 'seen' : 'unknown';
+    return '<div class="dex-card ' + cls + '" onclick="dexDetail(' + i + ')">' +
+      '<div class="dex-art">' + (st ? petArt({ name: r[0], type: r[1] }, 88) : '<span class="dex-unknown">?</span>') + '</div>' +
+      '<div class="dex-name">' + (st ? esc(r[0]) : '？？？') + '</div>' +
+      '<div class="dex-meta"><span class="tag">' + esc(r[1]) + '</span> ' + (r[2] ? '<span class="tag">' + esc(r[2]) + '</span>' : '') + '</div>' +
+      '<div class="dex-status">' + (st === 2 ? '✅ 已捕获' : st === 1 ? '👁 已见过' : '🔒 未发现') + '</div></div>';
+  }).join('');
+  return '<div class="panel" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b class="acc">📖 幻兽图鉴（见过 ' + seen + '/' + PET_DATA.length + ' · 捕获 ' + caught + '/' + PET_DATA.length + '）</b><button class="btn btn-sm" onclick="backMain()">← 返回</button></div>' +
+    '<div class="row" style="margin-top:8px">' + tabs + '</div>' +
+    '<div class="form-row" style="margin-top:10px"><input id="dex-search" type="text" placeholder="搜索宠物名/属性，回车搜索" value="' + esc(G.dexSearch || '') + '" onkeydown="if(event.key===\'Enter\')dexSearch()"><button class="btn btn-sm" onclick="dexSearch()">搜索</button></div></div>' +
+    '<div class="panel"><p class="muted">共 ' + count + ' 只 · 点击卡片查看详情。战斗中遇见的幻兽会标记为“已见过”，成功捕获后变为“已捕获”。</p><div class="dex-grid">' + (cards || '<p class="muted">没有符合条件的幻兽</p>') + '</div></div>';
+}
+
+function viewDexDetail() {
+  const i = G.dexSel;
+  const r = PET_DATA[i];
+  if (!r) { G.view = 'pokedex'; return viewPokedex(); }
+  const st = dexStatus(r[0]);
+  const chain = DATA.EVOLUTIONS.find(c => c.includes(i));
+  let chainHtml = '<span class="muted">该幻兽暂无进化链</span>';
+  if (r[0] === '伊布') {
+    chainHtml = Object.keys(DATA.EEVEE_FORMS).map(t => petArt({ name: PET_DATA[DATA.EEVEE_FORMS[t]][0], type: t }, 64)).join('<span class="muted">→</span>');
+  } else if (chain) {
+    chainHtml = chain.map((idx, k) => (k ? '<span class="muted">→</span>' : '') + petArt({ name: PET_DATA[idx][0], type: PET_DATA[idx][1] }, 64)).join('');
+  }
+  const stats = [['HP', r[3]], ['攻击', r[4]], ['防御', r[5]], ['特攻', r[6]], ['特防', r[7]], ['速度', r[8]]];
+  const max = Math.max.apply(null, stats.map(s => s[1]));
+  const bars = stats.map(s => '<div class="row" style="justify-content:space-between"><span style="width:52px">' + s[0] + '</span><div style="flex:1">' + bar(s[1], max, 'exp') + '</div><b style="width:40px;text-align:right">' + s[1] + '</b></div>').join('');
+  const skills = DATA.SKILLS.filter(s => s[5] === r[1] || ((DATA.INIT_SKILLS[r[1]] || []).includes(s[0]))).slice(0, 8).map(s => '<span class="tag">' + esc(s[1]) + '</span>').join(' ');
+  return '<div class="panel" style="max-width:760px;margin:16px auto"><div class="row" style="justify-content:space-between"><b class="acc">📖 图鉴详情 #' + (i + 1) + '</b><button class="btn btn-sm" onclick="dexBack()">← 返回图鉴</button></div>' +
+    '<div class="dex-detail-head">' + (st ? petArt({ name: r[0], type: r[1] }, 130) : '<span class="dex-unknown big">?</span>') +
+    '<div><h2>' + (st ? esc(r[0]) : '？？？') + '</h2><div class="row" style="margin:6px 0">' + typeTag(r[1]) + (r[2] ? typeTag(r[2]) : '') + '</div>' +
+    '<div class="muted">特性：' + esc(r[9] || '—') + ' · ' + (st === 2 ? '✅ 已捕获' : st === 1 ? '👁 已见过' : '🔒 未发现') + '</div></div></div>' +
+    '<div class="hr"></div><div class="layout2"><div><div class="sec-title">种族值</div>' + bars + '</div>' +
+    '<div><div class="sec-title">进化链</div><div class="dex-chain">' + chainHtml + '</div><div class="sec-title">可能技能</div><div class="row">' + (skills || '<span class="muted">暂无</span>') + '</div></div></div></div>';
+}
+
+function viewBadges() {
+  const names = Object.keys(G.badges || {});
+  const all = DATA.MISSIONS.filter(m => m[8]).map(m => m[8]);
+  const got = names.length;
+  const grid = all.map(n => {
+    const has = !!(G.badges && G.badges[n]);
+    return '<div class="badge-card ' + (has ? 'got' : '') + '"><div class="badge-icon">' + (has ? '🏅' : '🔒') + '</div><b>' + esc(n) + '</b><div class="muted">' + (has ? esc(G.badges[n].desc || '') : '尚未获得') + '</div></div>';
+  }).join('');
+  return '<div class="panel" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><b class="acc">🏅 徽章收藏柜（' + got + '/' + all.length + '）</b><button class="btn btn-sm" onclick="backMain()">← 返回</button></div></div>' +
+    '<div class="panel"><p class="muted">完成主线任务可获得徽章，徽章会永久记录在存档中。</p><div class="badge-grid">' + grid + '</div></div>';
 }
 
 function viewMissions() {

@@ -669,6 +669,73 @@ function duelSettle(winnerSide) {
   render();
 }
 
+// ================= 存档导入导出 / 徽章馆 =================
+function exportSaveData() {
+  const saves = listSaves();
+  const data = {
+    format: 'hsy_web_save', version: 2, exportedAt: new Date().toISOString(),
+    saves: {}, global: GLOBAL
+  };
+  saves.forEach(name => {
+    data.saves[name] = Store.get('hsy_save_' + name, null);
+    const bak = Store.get('hsy_bak_' + name, null);
+    if (bak) data.saves[name].__backup = bak;
+  });
+  return JSON.stringify(data);
+}
+
+function doExportSaves() {
+  const text = exportSaveData();
+  if (typeof document === 'undefined' || !document.createElement) { log('💾 导出数据已生成，但当前环境无法下载文件'); return text; }
+  const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '幻兽纪元_存档_' + todayStr() + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  log('💾 已导出 ' + listSaves().length + ' 个存档到文件');
+  Sfx.play('coin');
+  return text;
+}
+
+function importSaveData(text) {
+  let data;
+  try { data = typeof text === 'string' ? JSON.parse(text) : text; }
+  catch (e) { log('❌ 导入失败：文件不是有效的 JSON'); return false; }
+  if (!data || data.format !== 'hsy_web_save' || !data.saves) { log('❌ 导入失败：不是幻兽纪元存档文件'); return false; }
+  const names = Object.keys(data.saves);
+  names.forEach(name => {
+    const d = data.saves[name];
+    if (!d || !d.player) return;
+    Store.set('hsy_save_' + name, d);
+    if (d.__backup) { Store.set('hsy_bak_' + name, d.__backup); delete d.__backup; }
+  });
+  const list = listSaves();
+  names.forEach(n => { if (!list.includes(n)) list.push(n); });
+  writeSaves(list);
+  if (data.global) { GLOBAL = data.global; saveGlobal(); }
+  log('📥 导入成功：' + names.length + ' 个存档');
+  Sfx.play('victory');
+  return true;
+}
+
+function onImportSaves(input) {
+  if (!input || !input.files || !input.files[0]) return;
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (importSaveData(String(reader.result))) { alert('存档导入成功！'); render(); }
+    else alert('存档导入失败，请确认文件正确');
+    input.value = '';
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+function badgeCount() { return G.badges ? Object.keys(G.badges).length : 0; }
+
 // ================= 帮助 / 制作人员 =================
 const HELP_TEXT = [
   ['战斗系统', [
@@ -714,7 +781,10 @@ const HELP_TEXT = [
     '娱乐场：抓娃娃机 / 骰子大战 / 记忆翻牌 / 速度挑战 / 命运轮盘',
     '看广告：每日 10 次（随机金币/经验/回满/宝石）',
     '主线任务：22 个（6 章 + 隐藏神之试炼）',
-    '多存档 + 备份；每日签到；全队恢复（500 金币）；战斗统计',
+    '多存档 + 备份 + JSON 导入导出；每日签到；全队恢复（500 金币）；战斗统计',
+    '幻兽图鉴：166 只宠物可筛选/搜索，遇见过目、捕获入册，含种族值与进化链',
+    '徽章收藏柜：完成主线任务获得徽章；宠物按种族值在 16/31/61 级真正进化',
+    '主线任务首次进入会播放剧情弹窗，展示完整剧情文本',
     '联机大厅：网页版以「本地双人对战」替代局域网 TCP 连接（规则一致：技能/必杀/盾牌/赌注）'
   ]],
   ['其它说明', [
